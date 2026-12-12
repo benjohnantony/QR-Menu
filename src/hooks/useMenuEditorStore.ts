@@ -4,10 +4,8 @@ import type {
   ColorPreset,
   EditorState,
   Establishment,
+  FoodItem,
   LanguageCode,
-  MenuCategory,
-  MenuItem,
-  RestaurantInfo,
   TemplateId,
   TypographyDesign,
   UserProfile,
@@ -15,7 +13,7 @@ import type {
 import { INITIAL_EDITOR_STATE } from '../data/seedData';
 import { createId } from '../utils/imageUtils';
 
-const STORAGE_KEY = 'qr_menu_editor_state_v1';
+const STORAGE_KEY = 'qr_menu_editor_state_v2';
 
 function loadInitialState(): EditorState {
   try {
@@ -74,154 +72,15 @@ export function useMenuEditorStore() {
     }));
   }, []);
 
-  const updateRestaurant = useCallback(
-    (
-      patch: Partial<RestaurantInfo>,
-      langOverride?: LanguageCode
-    ) => {
-      updateActiveEstablishment((est) => {
-        const primaryLang = est.design.language.primaryLanguage;
-        const targetLang = langOverride ?? est.design.language.activeLanguage;
-
-        if (targetLang !== primaryLang) {
-          const translatableKeys = ['name', 'description', 'address', 'hours', 'extraInfo'] as const;
-          const nextTranslation = { ...(est.restaurant.translations?.[targetLang] ?? {}) };
-          const sharedPatch: Partial<RestaurantInfo> = {};
-
-          for (const [k, v] of Object.entries(patch)) {
-            if ((translatableKeys as readonly string[]).includes(k)) {
-              (nextTranslation as Record<string, string | undefined>)[k] = v as string;
-            } else if (k !== 'translations') {
-              (sharedPatch as Record<string, unknown>)[k] = v;
-            }
-          }
-
-          return {
-            ...est,
-            restaurant: {
-              ...est.restaurant,
-              ...sharedPatch,
-              translations: {
-                ...(est.restaurant.translations ?? {}),
-                [targetLang]: nextTranslation,
-              },
-            },
-          };
-        }
-
-        return {
-          ...est,
-          restaurant: {
-            ...est.restaurant,
-            ...patch,
-          },
-        };
-      });
-    },
-    [updateActiveEstablishment]
-  );
-
-  const addCategory = useCallback(
-    (data: Omit<MenuCategory, 'id' | 'items'>) => {
-      const newCategory: MenuCategory = {
-        ...data,
-        id: createId('cat'),
-        items: [],
-      };
-      updateActiveEstablishment((est) => ({
-        ...est,
-        categories: [...est.categories, newCategory],
-      }));
-      return newCategory.id;
-    },
-    [updateActiveEstablishment]
-  );
-
-  const updateCategory = useCallback(
-    (
-      categoryId: string,
-      patch: Partial<MenuCategory>,
-      langOverride?: LanguageCode
-    ) => {
-      updateActiveEstablishment((est) => {
-        const primaryLang = est.design.language.primaryLanguage;
-        const targetLang = langOverride ?? est.design.language.activeLanguage;
-
-        return {
-          ...est,
-          categories: est.categories.map((cat) => {
-            if (cat.id !== categoryId) return cat;
-            if (targetLang !== primaryLang) {
-              const nextTranslation = { ...(cat.translations?.[targetLang] ?? {}) };
-              const sharedPatch: Partial<MenuCategory> = {};
-              if (patch.name !== undefined) nextTranslation.name = patch.name;
-              if (patch.description !== undefined) nextTranslation.description = patch.description;
-              if (patch.backgroundImageUrl !== undefined) {
-                sharedPatch.backgroundImageUrl = patch.backgroundImageUrl;
-              }
-              if (patch.visible !== undefined) sharedPatch.visible = patch.visible;
-
-              return {
-                ...cat,
-                ...sharedPatch,
-                translations: {
-                  ...(cat.translations ?? {}),
-                  [targetLang]: nextTranslation,
-                },
-              };
-            }
-            return { ...cat, ...patch };
-          }),
-        };
-      });
-    },
-    [updateActiveEstablishment]
-  );
-
-  const deleteCategory = useCallback(
-    (categoryId: string) => {
-      updateActiveEstablishment((est) => ({
-        ...est,
-        categories: est.categories.filter((c) => c.id !== categoryId),
-      }));
-    },
-    [updateActiveEstablishment]
-  );
-
-  const reorderCategories = useCallback(
-    (fromIndex: number, toIndex: number) => {
-      updateActiveEstablishment((est) => {
-        if (
-          fromIndex === toIndex ||
-          fromIndex < 0 ||
-          toIndex < 0 ||
-          fromIndex >= est.categories.length ||
-          toIndex >= est.categories.length
-        ) {
-          return est;
-        }
-        const next = [...est.categories];
-        const [moved] = next.splice(fromIndex, 1);
-        next.splice(toIndex, 0, moved);
-        return { ...est, categories: next };
-      });
-    },
-    [updateActiveEstablishment]
-  );
-
   const addItem = useCallback(
-    (categoryId: string, itemData: Omit<MenuItem, 'id'>) => {
-      const newItem: MenuItem = {
+    (itemData: Omit<FoodItem, 'id'>) => {
+      const newItem: FoodItem = {
         ...itemData,
         id: createId('item'),
       };
       updateActiveEstablishment((est) => ({
         ...est,
-        categories: est.categories.map((cat) =>
-          cat.id === categoryId
-            ? { ...cat, items: [...cat.items, newItem] }
-            : cat
-        ),
+        items: [...est.items, newItem],
       }));
       return newItem.id;
     },
@@ -229,47 +88,33 @@ export function useMenuEditorStore() {
   );
 
   const updateItem = useCallback(
-    (
-      categoryId: string,
-      itemId: string,
-      patch: Partial<MenuItem>,
-      langOverride?: LanguageCode
-    ) => {
+    (itemId: string, patch: Partial<FoodItem>, langOverride?: LanguageCode) => {
       updateActiveEstablishment((est) => {
         const primaryLang = est.design.language.primaryLanguage;
         const targetLang = langOverride ?? est.design.language.activeLanguage;
 
         return {
           ...est,
-          categories: est.categories.map((cat) => {
-            if (cat.id !== categoryId) return cat;
-            return {
-              ...cat,
-              items: cat.items.map((item) => {
-                if (item.id !== itemId) return item;
-                if (targetLang !== primaryLang) {
-                  const nextTranslation = { ...(item.translations?.[targetLang] ?? {}) };
-                  const sharedPatch: Partial<MenuItem> = {};
-                  if (patch.name !== undefined) nextTranslation.name = patch.name;
-                  if (patch.description !== undefined) nextTranslation.description = patch.description;
-                  if (patch.price !== undefined) sharedPatch.price = patch.price;
-                  if (patch.imageUrl !== undefined) sharedPatch.imageUrl = patch.imageUrl;
-                  if (patch.dietaryType !== undefined) sharedPatch.dietaryType = patch.dietaryType;
-                  if (patch.tags !== undefined) sharedPatch.tags = patch.tags;
-                  if (patch.availability !== undefined) sharedPatch.availability = patch.availability;
+          items: est.items.map((item) => {
+            if (item.id !== itemId) return item;
+            if (targetLang !== primaryLang) {
+              const nextTranslation = { ...(item.translations?.[targetLang] ?? {}) };
+              const sharedPatch: Partial<FoodItem> = {};
+              if (patch.name !== undefined) nextTranslation.name = patch.name;
+              if (patch.details !== undefined) nextTranslation.details = patch.details;
+              if (patch.price !== undefined) sharedPatch.price = patch.price;
+              if (patch.imageUrl !== undefined) sharedPatch.imageUrl = patch.imageUrl;
 
-                  return {
-                    ...item,
-                    ...sharedPatch,
-                    translations: {
-                      ...(item.translations ?? {}),
-                      [targetLang]: nextTranslation,
-                    },
-                  };
-                }
-                return { ...item, ...patch };
-              }),
-            };
+              return {
+                ...item,
+                ...sharedPatch,
+                translations: {
+                  ...(item.translations ?? {}),
+                  [targetLang]: nextTranslation,
+                },
+              };
+            }
+            return { ...item, ...patch };
           }),
         };
       });
@@ -277,67 +122,11 @@ export function useMenuEditorStore() {
     [updateActiveEstablishment]
   );
 
-  const duplicateItem = useCallback(
-    (categoryId: string, itemId: string) => {
-      updateActiveEstablishment((est) => ({
-        ...est,
-        categories: est.categories.map((cat) => {
-          if (cat.id !== categoryId) return cat;
-          const idx = cat.items.findIndex((i) => i.id === itemId);
-          if (idx === -1) return cat;
-          const orig = cat.items[idx];
-          const copy: MenuItem = {
-            ...orig,
-            id: createId('item'),
-            name: `${orig.name} (Copy)`,
-            tags: [...orig.tags],
-            translations: orig.translations
-              ? JSON.parse(JSON.stringify(orig.translations))
-              : undefined,
-          };
-          const nextItems = [...cat.items];
-          nextItems.splice(idx + 1, 0, copy);
-          return { ...cat, items: nextItems };
-        }),
-      }));
-    },
-    [updateActiveEstablishment]
-  );
-
   const deleteItem = useCallback(
-    (categoryId: string, itemId: string) => {
+    (itemId: string) => {
       updateActiveEstablishment((est) => ({
         ...est,
-        categories: est.categories.map((cat) =>
-          cat.id === categoryId
-            ? { ...cat, items: cat.items.filter((i) => i.id !== itemId) }
-            : cat
-        ),
-      }));
-    },
-    [updateActiveEstablishment]
-  );
-
-  const reorderItems = useCallback(
-    (categoryId: string, fromIndex: number, toIndex: number) => {
-      updateActiveEstablishment((est) => ({
-        ...est,
-        categories: est.categories.map((cat) => {
-          if (cat.id !== categoryId) return cat;
-          if (
-            fromIndex === toIndex ||
-            fromIndex < 0 ||
-            toIndex < 0 ||
-            fromIndex >= cat.items.length ||
-            toIndex >= cat.items.length
-          ) {
-            return cat;
-          }
-          const nextItems = [...cat.items];
-          const [moved] = nextItems.splice(fromIndex, 1);
-          nextItems.splice(toIndex, 0, moved);
-          return { ...cat, items: nextItems };
-        }),
+        items: est.items.filter((i) => i.id !== itemId),
       }));
     },
     [updateActiveEstablishment]
@@ -507,16 +296,9 @@ export function useMenuEditorStore() {
     storageError,
     dismissStorageError: () => setStorageError(null),
     selectEstablishment,
-    updateRestaurant,
-    addCategory,
-    updateCategory,
-    deleteCategory,
-    reorderCategories,
     addItem,
     updateItem,
-    duplicateItem,
     deleteItem,
-    reorderItems,
     updateColors,
     applyColorPreset,
     updateTypography,

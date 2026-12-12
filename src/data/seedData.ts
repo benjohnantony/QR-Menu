@@ -5,35 +5,7 @@ function svgDataUri(svg: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg.trim())}`;
 }
 
-export const SEED_ART = {
-  osteriaCover: svgDataUri(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320">
-      <defs>
-        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#3E2118"/>
-          <stop offset="55%" stop-color="#6F2F21"/>
-          <stop offset="100%" stop-color="#B0653B"/>
-        </linearGradient>
-      </defs>
-      <rect width="800" height="320" fill="url(#bg)"/>
-      <circle cx="670" cy="70" r="140" fill="#E6B88A" opacity="0.14"/>
-      <circle cx="130" cy="270" r="110" fill="#F5EFE6" opacity="0.08"/>
-      <path d="M0 245 Q200 205 420 245 T800 230 L800 320 L0 320 Z" fill="#23120D" opacity="0.35"/>
-      <g opacity="0.22" stroke="#FFFDF9" stroke-width="2" fill="none">
-        <circle cx="400" cy="145" r="72"/>
-        <circle cx="400" cy="145" r="56" stroke-dasharray="6 6"/>
-      </g>
-    </svg>
-  `),
-  osteriaLogo: svgDataUri(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <rect width="120" height="120" rx="60" fill="#8B3A2B"/>
-      <circle cx="60" cy="60" r="50" fill="none" stroke="#F5EFE6" stroke-width="2" opacity="0.7"/>
-      <path d="M60 30 C46 42 44 64 60 88 C76 64 74 42 60 30 Z" fill="#E6B88A"/>
-      <path d="M60 38 V84" stroke="#8B3A2B" stroke-width="2.5" stroke-linecap="round"/>
-      <path d="M48 54 L60 63 L72 54" fill="none" stroke="#8B3A2B" stroke-width="2.5" stroke-linecap="round"/>
-    </svg>
-  `),
+export const SEED_FOOD_IMAGES = {
   bruschetta: svgDataUri(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
       <rect width="400" height="300" fill="#F5EBE0"/>
@@ -105,30 +77,6 @@ export const SEED_ART = {
       <circle cx="222" cy="120" r="24" fill="#F28C28" opacity="0.9"/>
     </svg>
   `),
-  kansoCover: svgDataUri(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320">
-      <defs>
-        <linearGradient id="kbg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#121519"/>
-          <stop offset="60%" stop-color="#222934"/>
-          <stop offset="100%" stop-color="#3C2A21"/>
-        </linearGradient>
-      </defs>
-      <rect width="800" height="320" fill="url(#kbg)"/>
-      <circle cx="620" cy="150" r="100" fill="#D4A853" opacity="0.18"/>
-      <circle cx="620" cy="150" r="68" fill="none" stroke="#D4A853" stroke-width="2" opacity="0.4"/>
-      <path d="M80 260 Q280 210 520 265 T800 240 L800 320 L0 320 Z" fill="#0B0D10" opacity="0.5"/>
-    </svg>
-  `),
-  kansoLogo: svgDataUri(`
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <rect width="120" height="120" rx="28" fill="#1C2026"/>
-      <circle cx="60" cy="60" r="38" fill="none" stroke="#D4A853" stroke-width="4"/>
-      <path d="M38 66 Q60 92 82 66 Z" fill="#D4A853"/>
-      <line x1="42" y1="42" x2="78" y2="56" stroke="#F3F1EC" stroke-width="3.5" stroke-linecap="round"/>
-      <line x1="42" y1="52" x2="80" y2="44" stroke="#F3F1EC" stroke-width="3.5" stroke-linecap="round"/>
-    </svg>
-  `),
   tonkotsu: svgDataUri(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
       <rect width="400" height="300" fill="#1D2229"/>
@@ -163,6 +111,8 @@ export const INITIAL_EDITOR_STATE: EditorState = {
   establishments: [
     {
       id: 'est_osteria',
+      name: 'Osteria Verde',
+      currency: '$',
       templateId: 'classic',
       design: {
         colors: {
@@ -185,172 +135,82 @@ export const INITIAL_EDITOR_STATE: EditorState = {
           activeLanguage: 'en',
         },
       },
-      restaurant: {
-        name: 'Osteria Verde',
-        description:
-          'Seasonal wood-fired Italian dishes, hand-rolled pasta, and natural wines crafted from local farm harvests.',
-        logoUrl: SEED_ART.osteriaLogo,
-        coverUrl: SEED_ART.osteriaCover,
-        address: '42 Mercer St, West Village',
-        phone: '+1 (212) 555-0148',
-        email: 'ciao@osteriaverde.com',
-        hours: 'Tue–Sun · 11:30 AM – 10:30 PM',
-        extraInfo: 'Gluten-free pasta available on request · 18% service for parties of 6+',
-        currency: '$',
-        translations: {
-          it: {
-            name: 'Osteria Verde',
-            description:
-              'Piatti stagionali cotti a legna, pasta fatta a mano e vini naturali da raccolti locali.',
-            hours: 'Mar–Dom · 11:30 – 22:30',
-            extraInfo: 'Pasta senza glutine disponibile su richiesta',
-          },
-        },
-      },
-      categories: [
+      items: [
         {
-          id: 'cat_antipasti',
-          name: 'Antipasti & Small Plates',
-          description: 'Freshly prepared starters meant for sharing at the table.',
-          visible: true,
+          id: 'item_bruschetta',
+          name: 'Heirloom Tomato Bruschetta',
+          details:
+            'Charred sourdough rubbed with roasted garlic, sweet basil, and aged Modena balsamic.',
+          price: '12.50',
+          imageUrl: SEED_FOOD_IMAGES.bruschetta,
           translations: {
             it: {
-              name: 'Antipasti',
-              description: 'Piccoli piatti preparati al momento da condividere.',
+              name: 'Bruschetta al Pomodoro',
+              details:
+                'Pane tostato con aglio arrosto, basilico fresco e aceto balsamico di Modena.',
             },
           },
-          items: [
-            {
-              id: 'item_bruschetta',
-              name: 'Heirloom Tomato Bruschetta',
-              description:
-                'Charred sourdough rubbed with roasted garlic, sweet basil, and aged Modena balsamic.',
-              price: '12.50',
-              imageUrl: SEED_ART.bruschetta,
-              dietaryType: 'vegan',
-              tags: ['popular'],
-              availability: 'available',
-              translations: {
-                it: {
-                  name: 'Bruschetta al Pomodoro',
-                  description:
-                    'Pane tostato con aglio arrosto, basilico fresco e aceto balsamico di Modena.',
-                },
-              },
-            },
-            {
-              id: 'item_burrata',
-              name: 'Pugliese Burrata & Figs',
-              description:
-                'Creamy artisanal burrata with wildflower honey, toasted pistachios, and sea salt focaccia.',
-              price: '16.00',
-              imageUrl: SEED_ART.burrata,
-              dietaryType: 'veg',
-              tags: ['chefs-special'],
-              availability: 'available',
-              translations: {
-                it: {
-                  name: 'Burrata Pugliese e Fichi',
-                  description:
-                    'Burrata artigianale con miele millefiori, pistacchi tostati e focaccia.',
-                },
-              },
-            },
-          ],
         },
         {
-          id: 'cat_mains',
-          name: 'Handmade Pasta & Wood-Fired',
-          description: 'Bronze-extruded pasta rolled daily and Neapolitan blistered pies.',
-          visible: true,
+          id: 'item_burrata',
+          name: 'Pugliese Burrata & Figs',
+          details:
+            'Creamy artisanal burrata with wildflower honey, toasted pistachios, and sea salt focaccia.',
+          price: '16.00',
+          imageUrl: SEED_FOOD_IMAGES.burrata,
           translations: {
             it: {
-              name: 'Primi Piatti e Forno a Legna',
-              description: 'Pasta fatta a mano ogni giorno e pizze cotte a legna.',
+              name: 'Burrata Pugliese e Fichi',
+              details:
+                'Burrata artigianale con miele millefiori, pistacchi tostati e focaccia.',
             },
           },
-          items: [
-            {
-              id: 'item_truffle',
-              name: 'Black Truffle Tagliatelle',
-              description:
-                'Fresh egg ribbons tossed with cultured butter, Parmigiano-Reggiano 24m, and shaved Umbrian truffle.',
-              price: '26.00',
-              imageUrl: SEED_ART.truffleTagliatelle,
-              dietaryType: 'veg',
-              tags: ['chefs-special', 'popular'],
-              availability: 'available',
-              translations: {
-                it: {
-                  name: 'Tagliatelle al Tartufo Nero',
-                  description:
-                    'Tagliatelle fresche con burro di malga, Parmigiano 24 mesi e tartufo umbro.',
-                },
-              },
-            },
-            {
-              id: 'item_margherita',
-              name: 'Margherita Verace',
-              description:
-                'San Marzano DOP tomatoes, fior di latte mozzarella, cold-pressed olive oil, and sweet basil.',
-              price: '19.00',
-              imageUrl: SEED_ART.margherita,
-              dietaryType: 'veg',
-              tags: ['popular'],
-              availability: 'available',
-            },
-            {
-              id: 'item_ragu',
-              name: 'Braised Short Rib Rigatoni',
-              description:
-                'Slow-simmered Sangiovese beef ragù finished with aged pecorino and rosemary crumbs.',
-              price: '28.50',
-              dietaryType: 'non-veg',
-              tags: [],
-              availability: 'available',
-            },
-          ],
         },
         {
-          id: 'cat_dolci',
-          name: 'Dolci & Aperitivi',
-          description: 'Classic Italian desserts and house-crafted bitters.',
-          visible: true,
+          id: 'item_truffle',
+          name: 'Black Truffle Tagliatelle',
+          details:
+            'Fresh egg ribbons tossed with cultured butter, Parmigiano-Reggiano 24m, and shaved Umbrian truffle.',
+          price: '26.00',
+          imageUrl: SEED_FOOD_IMAGES.truffleTagliatelle,
           translations: {
             it: {
-              name: 'Dolci e Aperitivi',
-              description: 'Dolci della tradizione italiana e cocktail della casa.',
+              name: 'Tagliatelle al Tartufo Nero',
+              details:
+                'Tagliatelle fresche con burro di malga, Parmigiano 24 mesi e tartufo umbro.',
             },
           },
-          items: [
-            {
-              id: 'item_tiramisu',
-              name: 'Espresso Tiramisu',
-              description:
-                'Savoiardi soaked in single-origin espresso, whipped mascarpone zabaglione, Valrhona cocoa.',
-              price: '11.50',
-              imageUrl: SEED_ART.tiramisu,
-              dietaryType: 'veg',
-              tags: ['popular'],
-              availability: 'available',
-            },
-            {
-              id: 'item_negroni',
-              name: 'Barrel-Aged Negroni',
-              description:
-                'Botanical gin, sweet vermouth, bitter aperitivo rested 30 days in charred oak.',
-              price: '15.00',
-              imageUrl: SEED_ART.negroni,
-              dietaryType: 'vegan',
-              tags: ['gluten-free'],
-              availability: 'available',
-            },
-          ],
+        },
+        {
+          id: 'item_margherita',
+          name: 'Margherita Verace',
+          details:
+            'San Marzano DOP tomatoes, fior di latte mozzarella, cold-pressed olive oil, and sweet basil.',
+          price: '19.00',
+          imageUrl: SEED_FOOD_IMAGES.margherita,
+        },
+        {
+          id: 'item_tiramisu',
+          name: 'Espresso Tiramisu',
+          details:
+            'Savoiardi soaked in single-origin espresso, whipped mascarpone zabaglione, Valrhona cocoa.',
+          price: '11.50',
+          imageUrl: SEED_FOOD_IMAGES.tiramisu,
+        },
+        {
+          id: 'item_negroni',
+          name: 'Barrel-Aged Negroni',
+          details:
+            'Botanical gin, sweet vermouth, bitter aperitivo rested 30 days in charred oak.',
+          price: '15.00',
+          imageUrl: SEED_FOOD_IMAGES.negroni,
         },
       ],
     },
     {
       id: 'est_kanso',
+      name: 'Kanso Ramen Bar',
+      currency: '$',
       templateId: 'modern',
       design: {
         colors: {
@@ -373,62 +233,33 @@ export const INITIAL_EDITOR_STATE: EditorState = {
           activeLanguage: 'en',
         },
       },
-      restaurant: {
-        name: 'Kanso Ramen Bar',
-        description:
-          '18-hour slow-simmered broths, house-alkaline noodles, and charcoal-grilled izakaya small plates.',
-        logoUrl: SEED_ART.kansoLogo,
-        coverUrl: SEED_ART.kansoCover,
-        address: '118 Crosby St, SoHo',
-        phone: '+1 (212) 555-0192',
-        email: 'hello@kansoramen.com',
-        hours: 'Daily · 12:00 PM – 11:30 PM',
-        extraInfo: 'Extra ajitama egg or noodle kaedama available anytime',
-        currency: '$',
-        translations: {
-          ja: {
-            name: '簡素ラーメンバー',
-            description: '18時間じっくり煮込んだスープと自家製麺、炭火焼きの居酒屋小皿料理。',
+      items: [
+        {
+          id: 'item_gyoza',
+          name: 'Crispy Pork & Ginger Gyoza',
+          details: 'Six pan-seared dumplings with yuzu-soy dipping tare and chili oil.',
+          price: '11.00',
+          imageUrl: SEED_FOOD_IMAGES.gyoza,
+          translations: {
+            ja: {
+              name: '特製焼き餃子',
+              details: '柚子醤油ダレと自家製ラー油で味わうパリパリ焼き餃子6個。',
+            },
           },
         },
-      },
-      categories: [
         {
-          id: 'cat_izakaya',
-          name: 'Izakaya Starters',
-          description: 'Crisp bites from the robata grill and steamer.',
-          visible: true,
-          items: [
-            {
-              id: 'item_gyoza',
-              name: 'Crispy Pork & Ginger Gyoza',
-              description: 'Six pan-seared dumplings with yuzu-soy dipping tare and chili oil.',
-              price: '11.00',
-              imageUrl: SEED_ART.gyoza,
-              dietaryType: 'non-veg',
-              tags: ['popular', 'spicy'],
-              availability: 'available',
+          id: 'item_tonkotsu',
+          name: 'Black Garlic Tonkotsu',
+          details:
+            'Pork bone broth, torched chashu belly, marinated soft egg, wood ear mushrooms, and mayu oil.',
+          price: '21.00',
+          imageUrl: SEED_FOOD_IMAGES.tonkotsu,
+          translations: {
+            ja: {
+              name: '黒マー油豚骨ラーメン',
+              details: '18時間煮込んだ濃厚豚骨スープに炙りチャーシューと味玉を添えて。',
             },
-          ],
-        },
-        {
-          id: 'cat_ramen',
-          name: 'Signature Bowls',
-          description: 'Rich broths paired with wavy Hokkaido-style noodles.',
-          visible: true,
-          items: [
-            {
-              id: 'item_tonkotsu',
-              name: 'Black Garlic Tonkotsu',
-              description:
-                'Pork bone broth, torched chashu belly, marinated soft egg, wood ear mushrooms, and mayu oil.',
-              price: '21.00',
-              imageUrl: SEED_ART.tonkotsu,
-              dietaryType: 'non-veg',
-              tags: ['chefs-special', 'popular'],
-              availability: 'available',
-            },
-          ],
+          },
         },
       ],
     },

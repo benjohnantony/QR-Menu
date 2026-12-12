@@ -1,15 +1,3 @@
-export type DietaryType = 'veg' | 'non-veg' | 'vegan';
-
-export type DietaryTag =
-  | 'spicy'
-  | 'gluten-free'
-  | 'chefs-special'
-  | 'popular'
-  | 'dairy-free'
-  | 'nut-free';
-
-export type ItemAvailability = 'available' | 'sold-out' | 'hidden';
-
 export type TemplateId =
   | 'classic'
   | 'modern'
@@ -20,58 +8,18 @@ export type TemplateId =
 
 export type LanguageCode = 'en' | 'es' | 'fr' | 'it' | 'de' | 'ja' | 'hi' | 'ar';
 
-export interface RestaurantTranslation {
+export interface FoodItemTranslation {
   name?: string;
-  description?: string;
-  address?: string;
-  hours?: string;
-  extraInfo?: string;
+  details?: string;
 }
 
-export interface RestaurantInfo {
-  name: string;
-  description: string;
-  logoUrl: string;
-  coverUrl: string;
-  address: string;
-  phone: string;
-  email: string;
-  hours: string;
-  extraInfo: string;
-  currency: string;
-  translations?: Partial<Record<LanguageCode, RestaurantTranslation>>;
-}
-
-export interface CategoryTranslation {
-  name?: string;
-  description?: string;
-}
-
-export interface MenuCategory {
+export interface FoodItem {
   id: string;
   name: string;
-  description: string;
-  backgroundImageUrl?: string;
-  visible: boolean;
-  items: MenuItem[];
-  translations?: Partial<Record<LanguageCode, CategoryTranslation>>;
-}
-
-export interface ItemTranslation {
-  name?: string;
-  description?: string;
-}
-
-export interface MenuItem {
-  id: string;
-  name: string;
-  description: string;
+  details: string;
   price: string;
   imageUrl?: string;
-  dietaryType: DietaryType;
-  tags: DietaryTag[];
-  availability: ItemAvailability;
-  translations?: Partial<Record<LanguageCode, ItemTranslation>>;
+  translations?: Partial<Record<LanguageCode, FoodItemTranslation>>;
 }
 
 export interface ColorDesign {
@@ -83,7 +31,7 @@ export interface ColorDesign {
   accent: string;
 }
 
-export type CategoryHeadingStyle =
+export type TitleStyle =
   | 'uppercase-tracked'
   | 'editorial-serif'
   | 'bold-clean'
@@ -92,7 +40,7 @@ export type CategoryHeadingStyle =
 export interface TypographyDesign {
   headingFont: string;
   bodyFont: string;
-  categoryStyle: CategoryHeadingStyle;
+  categoryStyle: TitleStyle;
   itemTitleSize: 'sm' | 'md' | 'lg';
   itemTitleWeight: '500' | '600' | '700';
   descriptionSize: 'xs' | 'sm' | 'md';
@@ -114,8 +62,9 @@ export interface MenuDesign {
 
 export interface Establishment {
   id: string;
-  restaurant: RestaurantInfo;
-  categories: MenuCategory[];
+  name: string;
+  currency: string;
+  items: FoodItem[];
   design: MenuDesign;
   templateId: TemplateId;
 }

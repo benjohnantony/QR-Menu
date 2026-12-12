@@ -75,7 +75,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           <span className="brand-mark__icon" aria-hidden="true">
             <QrCode size={18} strokeWidth={2.2} />
           </span>
-          <span className="brand-mark__name">QR Menu</span>
+          <span className="brand-mark__name">QR MENU</span>
         </div>
 
         <span className="top-nav__divider" aria-hidden="true" />
@@ -85,16 +85,14 @@ export const TopNav: React.FC<TopNavProps> = ({
             type="button"
             className="est-trigger"
             aria-expanded={estMenuOpen}
-            aria-label={`Switch establishment, currently ${activeEstablishment.restaurant.name}`}
+            aria-label={`Switch establishment, currently ${activeEstablishment.name}`}
             onClick={() => {
               setEstMenuOpen((v) => !v);
               setProfileMenuOpen(false);
             }}
           >
             <Store size={15} className="est-trigger__icon" aria-hidden="true" />
-            <span className="est-trigger__name">
-              {activeEstablishment.restaurant.name}
-            </span>
+            <span className="est-trigger__name">{activeEstablishment.name}</span>
             <ChevronDown
               size={15}
               className={`chevron-icon ${estMenuOpen ? 'is-rotated' : ''}`}
@@ -119,18 +117,12 @@ export const TopNav: React.FC<TopNavProps> = ({
                       }}
                     >
                       <span className="dropdown-item__avatar">
-                        {est.restaurant.logoUrl ? (
-                          <img src={est.restaurant.logoUrl} alt="" />
-                        ) : (
-                          <Store size={14} aria-hidden="true" />
-                        )}
+                        <Store size={14} aria-hidden="true" />
                       </span>
                       <span className="dropdown-item__text">
-                        <span className="dropdown-item__title">
-                          {est.restaurant.name}
-                        </span>
+                        <span className="dropdown-item__title">{est.name}</span>
                         <span className="dropdown-item__meta">
-                          {est.categories.length} categories
+                          {est.items.length} food items
                         </span>
                       </span>
                       {selected && (

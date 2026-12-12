@@ -1,6 +1,5 @@
 import type {
   ColorPreset,
-  DietaryTag,
   LanguageCode,
   TemplateDefinition,
 } from '../types/menu';
@@ -85,15 +84,20 @@ export const FONT_OPTIONS: { label: string; value: string; category: string }[] 
 ];
 
 export const TEMPLATES: TemplateDefinition[] = [
-  { id: 'classic', name: 'Classic', tagline: 'Timeless bistro layout' },
-  { id: 'modern', name: 'Modern', tagline: 'Crisp card grid & pills' },
+  { id: 'classic', name: 'Classic', tagline: 'Timeless bistro rows' },
+  { id: 'modern', name: 'Modern', tagline: 'Crisp cards & price pills' },
   { id: 'elegant', name: 'Elegant', tagline: 'Fine dining editorial' },
-  { id: 'minimal', name: 'Minimal', tagline: 'Swiss clean typography' },
+  { id: 'minimal', name: 'Minimal', tagline: 'Swiss clean grid' },
   { id: 'foodie', name: 'Foodie', tagline: 'Photo-first showcase' },
   { id: 'traditional', name: 'Traditional', tagline: 'Framed heritage menu' },
 ];
 
-export const LANGUAGES: { code: LanguageCode; label: string; nativeLabel: string; dir?: 'rtl' | 'ltr' }[] = [
+export const LANGUAGES: {
+  code: LanguageCode;
+  label: string;
+  nativeLabel: string;
+  dir?: 'rtl' | 'ltr';
+}[] = [
   { code: 'en', label: 'English', nativeLabel: 'English' },
   { code: 'es', label: 'Spanish', nativeLabel: 'Español' },
   { code: 'fr', label: 'French', nativeLabel: 'Français' },
@@ -103,12 +107,3 @@ export const LANGUAGES: { code: LanguageCode; label: string; nativeLabel: string
   { code: 'hi', label: 'Hindi', nativeLabel: 'हिन्दी' },
   { code: 'ar', label: 'Arabic', nativeLabel: 'العربية', dir: 'rtl' },
 ];
-
-export const DIETARY_TAG_LABELS: Record<DietaryTag, string> = {
-  spicy: 'Spicy',
-  'gluten-free': 'Gluten-Free',
-  'chefs-special': "Chef's Special",
-  popular: 'Popular',
-  'dairy-free': 'Dairy-Free',
-  'nut-free': 'Nut-Free',
-};
