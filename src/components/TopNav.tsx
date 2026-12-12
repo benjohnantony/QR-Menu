@@ -3,7 +3,6 @@ import {
   Check,
   ChevronDown,
   LogOut,
-  Palette,
   Plus,
   QrCode,
   Settings,
@@ -19,8 +18,6 @@ interface TopNavProps {
   onAddEstablishmentClick: () => void;
   onOpenAccountSettings: () => void;
   onLogoutClick: () => void;
-  onToggleDesignPanel: () => void;
-  isDesignPanelOpen: boolean;
 }
 
 export const TopNav: React.FC<TopNavProps> = ({
@@ -31,8 +28,6 @@ export const TopNav: React.FC<TopNavProps> = ({
   onAddEstablishmentClick,
   onOpenAccountSettings,
   onLogoutClick,
-  onToggleDesignPanel,
-  isDesignPanelOpen,
 }) => {
   const [estMenuOpen, setEstMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -126,7 +121,11 @@ export const TopNav: React.FC<TopNavProps> = ({
                         </span>
                       </span>
                       {selected && (
-                        <Check size={15} className="dropdown-item__check" aria-hidden="true" />
+                        <Check
+                          size={15}
+                          className="dropdown-item__check"
+                          aria-hidden="true"
+                        />
                       )}
                     </button>
                   );
@@ -151,17 +150,6 @@ export const TopNav: React.FC<TopNavProps> = ({
       </div>
 
       <div className="top-nav__right">
-        <button
-          type="button"
-          className={`design-toggle-btn ${isDesignPanelOpen ? 'is-active' : ''}`}
-          aria-expanded={isDesignPanelOpen}
-          aria-label="Toggle Design panel"
-          onClick={onToggleDesignPanel}
-        >
-          <Palette size={16} aria-hidden="true" />
-          <span className="design-toggle-btn__label">Design</span>
-        </button>
-
         <div className="dropdown-anchor" ref={profileContainerRef}>
           <button
             type="button"

@@ -6,12 +6,7 @@ export type TemplateId =
   | 'foodie'
   | 'traditional';
 
-export type LanguageCode = 'en' | 'es' | 'fr' | 'it' | 'de' | 'ja' | 'hi' | 'ar';
-
-export interface FoodItemTranslation {
-  name?: string;
-  details?: string;
-}
+export type FoodFieldKey = 'name' | 'details' | 'image' | 'price';
 
 export interface FoodItem {
   id: string;
@@ -19,7 +14,6 @@ export interface FoodItem {
   details: string;
   price: string;
   imageUrl?: string;
-  translations?: Partial<Record<LanguageCode, FoodItemTranslation>>;
 }
 
 export interface ColorDesign {
@@ -27,37 +21,25 @@ export interface ColorDesign {
   primary: string;
   secondary: string;
   background: string;
-  text: string;
-  accent: string;
+  text1: string;
+  text2: string;
 }
 
-export type TitleStyle =
-  | 'uppercase-tracked'
-  | 'editorial-serif'
-  | 'bold-clean'
-  | 'underlined';
+export interface FontStyleSpec {
+  fontFamily: string;
+  fontSize: number; // in px
+  fontWeight: number; // e.g., 100-900
+}
 
 export interface TypographyDesign {
-  headingFont: string;
-  bodyFont: string;
-  categoryStyle: TitleStyle;
-  itemTitleSize: 'sm' | 'md' | 'lg';
-  itemTitleWeight: '500' | '600' | '700';
-  descriptionSize: 'xs' | 'sm' | 'md';
-  descriptionWeight: '400' | '500';
-  baseScale: number;
-}
-
-export interface LanguageDesign {
-  primaryLanguage: LanguageCode;
-  configuredLanguages: LanguageCode[];
-  activeLanguage: LanguageCode;
+  primary: FontStyleSpec;   // Food names & main headings
+  secondary: FontStyleSpec; // Food descriptions & supporting text
+  tertiary: FontStyleSpec;  // Food prices
 }
 
 export interface MenuDesign {
   colors: ColorDesign;
   typography: TypographyDesign;
-  language: LanguageDesign;
 }
 
 export interface Establishment {
@@ -92,4 +74,9 @@ export interface EditorState {
   establishments: Establishment[];
   activeEstablishmentId: string;
   user: UserProfile;
+}
+
+export interface CanvasSelection {
+  itemId: string;
+  field?: FoodFieldKey;
 }

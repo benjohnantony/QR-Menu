@@ -1,7 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { ImagePlus, Trash2, Upload } from 'lucide-react';
-import type { FoodItem, LanguageCode } from '../../types/menu';
-import { getFoodItemField, getLanguageMeta } from '../../utils/localization';
+import type { FoodFieldKey, FoodItem } from '../../types/menu';
 import { readAndCompressImage } from '../../utils/imageUtils';
 import { ModalDialog } from '../ModalDialog';
 
@@ -9,9 +8,8 @@ interface FoodItemModalProps {
   open: boolean;
   onClose: () => void;
   item?: FoodItem | null;
+  focusField?: FoodFieldKey;
   currency: string;
-  activeLanguage: LanguageCode;
-  primaryLanguage: LanguageCode;
   onSave: (data: Omit<FoodItem, 'id'>) => void;
 }
 
@@ -19,15 +17,11 @@ export const FoodItemModal: React.FC<FoodItemModalProps> = ({
   open,
   onClose,
   item,
+  focusField = 'name',
   currency,
-  activeLanguage,
-  primaryLanguage,
   onSave,
 }) => {
   const isEditing = Boolean(item);
-  const isSecondaryLang = isEditing && activeLanguage !== primaryLanguage;
-  const activeLangLabel = getLanguageMeta(activeLanguage).label;
-  const primaryLangLabel = getLanguageMeta(primaryLanguage).label;
 
   const [name, setName] = useState('');
   const [details, setDetails] = useState('');
@@ -43,15 +37,8 @@ export const FoodItemModal: React.FC<FoodItemModalProps> = ({
   useEffect(() => {
     if (!open) return;
     if (item) {
-      const nameField = getFoodItemField(item, 'name', activeLanguage, primaryLanguage);
-      const detailsField = getFoodItemField(
-        item,
-        'details',
-        activeLanguage,
-        primaryLanguage
-      );
-      setName(isSecondaryLang && !nameField.isTranslated ? '' : nameField.value);
-      setDetails(isSecondaryLang && !detailsField.isTranslated ? '' : detailsField.value);
+      setName(item.name);
+      setDetails(item.details);
       setPrice(item.price);
       setImageUrl(item.imageUrl ?? '');
     } else {
@@ -61,7 +48,7 @@ export const FoodItemModal: React.FC<FoodItemModalProps> = ({
       setImageUrl('');
     }
     setUploadError(null);
-  }, [open, item, activeLanguage, primaryLanguage, isSecondaryLang]);
+  }, [open, item]);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -79,7 +66,7 @@ export const FoodItemModal: React.FC<FoodItemModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isSecondaryLang && (!name.trim() || !price.trim())) return;
+    if (!name.trim() || !price.trim()) return;
 
     onSave({
       name: name.trim(),
@@ -95,34 +82,22 @@ export const FoodItemModal: React.FC<FoodItemModalProps> = ({
       open={open}
       onClose={onClose}
       title={isEditing ? 'Edit Food Item' : 'Add Food Item'}
-      subtitle={
-        isSecondaryLang
-          ? `Translating into ${activeLangLabel} (${primaryLangLabel} shown as reference)`
-          : undefined
-      }
       maxWidth="480px"
     >
       <form className="modal-form" onSubmit={handleSubmit}>
         <div className="form-field">
           <label htmlFor={nameId} className="form-label">
-            Food Name {!isSecondaryLang && <span className="req">*</span>}
+            Food Name <span className="req">*</span>
           </label>
-          {isSecondaryLang && item && (
-            <span className="form-ref">
-              {primaryLangLabel}: {item.name}
-            </span>
-          )}
           <input
             id={nameId}
             type="text"
             className="form-input"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder={
-              isSecondaryLang && item ? item.name : 'e.g. Black Truffle Tagliatelle'
-            }
-            required={!isSecondaryLang}
-            autoFocus
+            placeholder="e.g. Black Truffle Tagliatelle"
+            required
+            autoFocus={focusField === 'name' || focusField === 'image'}
           />
         </div>
 
@@ -130,28 +105,20 @@ export const FoodItemModal: React.FC<FoodItemModalProps> = ({
           <label htmlFor={detailsId} className="form-label">
             Food Details
           </label>
-          {isSecondaryLang && item?.details && (
-            <span className="form-ref">
-              {primaryLangLabel}: {item.details}
-            </span>
-          )}
           <textarea
             id={detailsId}
             rows={3}
             className="form-textarea"
             value={details}
             onChange={(e) => setDetails(e.target.value)}
-            placeholder={
-              isSecondaryLang && item?.details
-                ? item.details
-                : 'Ingredients, preparation style, or serving notes'
-            }
+            placeholder="Ingredients, preparation style, or serving notes"
+            autoFocus={focusField === 'details'}
           />
         </div>
 
         <div className="form-field">
           <label htmlFor={priceId} className="form-label">
-            Price ({currency}) {!isSecondaryLang && <span className="req">*</span>}
+            Price ({currency}) <span className="req">*</span>
           </label>
           <input
             id={priceId}
@@ -160,7 +127,8 @@ export const FoodItemModal: React.FC<FoodItemModalProps> = ({
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             placeholder="18.50"
-            required={!isSecondaryLang}
+            required
+            autoFocus={focusField === 'price'}
           />
         </div>
 

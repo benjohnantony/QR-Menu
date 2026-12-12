@@ -1,80 +1,79 @@
-import React from 'react';
-import { Globe, ImageIcon, Pencil, Plus, Trash2 } from 'lucide-react';
-import type { Establishment, FoodItem } from '../types/menu';
-import { getFoodItemField, getLanguageMeta } from '../utils/localization';
+import React, { useEffect, useRef } from 'react';
+import { ImageIcon, Pencil, Plus, Trash2 } from 'lucide-react';
+import type {
+  CanvasSelection,
+  Establishment,
+  FoodFieldKey,
+  FoodItem,
+} from '../types/menu';
 
 interface MenuCanvasProps {
   establishment: Establishment;
+  selection: CanvasSelection | null;
   onAddItem: () => void;
-  onEditItem: (item: FoodItem) => void;
+  onEditItem: (item: FoodItem, focusField?: FoodFieldKey) => void;
   onDeleteItem: (item: FoodItem) => void;
-  onSwitchToPrimaryLanguage: () => void;
+  onClearSelection: () => void;
 }
-
-const ITEM_SIZE_MAP = {
-  sm: '0.96rem',
-  md: '1.08rem',
-  lg: '1.22rem',
-};
-
-const DESC_SIZE_MAP = {
-  xs: '0.8rem',
-  sm: '0.88rem',
-  md: '0.96rem',
-};
 
 export const MenuCanvas: React.FC<MenuCanvasProps> = ({
   establishment,
+  selection,
   onAddItem,
   onEditItem,
   onDeleteItem,
-  onSwitchToPrimaryLanguage,
+  onClearSelection,
 }) => {
   const { items, currency, design, templateId } = establishment;
-  const { colors, typography, language } = design;
-  const activeLang = language.activeLanguage;
-  const primaryLang = language.primaryLanguage;
-  const isSecondaryLang = activeLang !== primaryLang;
-  const langMeta = getLanguageMeta(activeLang);
+  const { colors, typography } = design;
+
+  const elementRefs = useRef<Record<string, HTMLElement | null>>({});
+
+  useEffect(() => {
+    if (!selection) return;
+    const targetKey = selection.field
+      ? `${selection.itemId}:${selection.field}`
+      : selection.itemId;
+    const node = elementRefs.current[targetKey];
+    if (node) {
+      node.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+        inline: 'nearest',
+      });
+    }
+  }, [selection]);
 
   const canvasVars = {
     '--menu-primary': colors.primary,
     '--menu-secondary': colors.secondary,
     '--menu-bg': colors.background,
-    '--menu-text': colors.text,
-    '--menu-accent': colors.accent,
-    '--menu-heading-font': typography.headingFont,
-    '--menu-body-font': typography.bodyFont,
-    '--menu-item-size': ITEM_SIZE_MAP[typography.itemTitleSize],
-    '--menu-item-weight': typography.itemTitleWeight,
-    '--menu-desc-size': DESC_SIZE_MAP[typography.descriptionSize],
-    '--menu-desc-weight': typography.descriptionWeight,
-    '--menu-scale': String(typography.baseScale),
+    '--menu-text1': colors.text1,
+    '--menu-text2': colors.text2,
+    '--menu-primary-font': typography.primary.fontFamily,
+    '--menu-primary-size': `${typography.primary.fontSize}px`,
+    '--menu-primary-weight': String(typography.primary.fontWeight),
+    '--menu-secondary-font': typography.secondary.fontFamily,
+    '--menu-secondary-size': `${typography.secondary.fontSize}px`,
+    '--menu-secondary-weight': String(typography.secondary.fontWeight),
+    '--menu-tertiary-font': typography.tertiary.fontFamily,
+    '--menu-tertiary-size': `${typography.tertiary.fontSize}px`,
+    '--menu-tertiary-weight': String(typography.tertiary.fontWeight),
   } as React.CSSProperties;
 
   return (
-    <div className="canvas-viewport">
-      {isSecondaryLang && (
-        <div className="canvas-lang-banner">
-          <Globe size={14} aria-hidden="true" />
-          <span>
-            Editing <strong>{langMeta.label}</strong> view
-          </span>
-          <button
-            type="button"
-            className="canvas-lang-banner__btn"
-            onClick={onSwitchToPrimaryLanguage}
-          >
-            Back to {getLanguageMeta(primaryLang).label}
-          </button>
-        </div>
-      )}
-
+    <div
+      className="canvas-viewport"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClearSelection();
+        }
+      }}
+    >
       <section
         className={`menu-canvas menu-canvas--${templateId}`}
         style={canvasVars}
-        lang={activeLang}
-        dir={langMeta.dir ?? 'ltr'}
+        lang="en"
         aria-label="Food Menu Canvas"
       >
         <div className="menu-items-container">
@@ -85,30 +84,40 @@ export const MenuCanvas: React.FC<MenuCanvasProps> = ({
           ) : (
             <div className="menu-items-grid">
               {items.map((item) => {
-                const itemName = getFoodItemField(
-                  item,
-                  'name',
-                  activeLang,
-                  primaryLang
-                );
-                const itemDetails = getFoodItemField(
-                  item,
-                  'details',
-                  activeLang,
-                  primaryLang
-                );
+                const isCardSelected =
+                  selection?.itemId === item.id && !selection.field;
+                const isNameSelected =
+                  selection?.itemId === item.id && selection.field === 'name';
+                const isDetailsSelected =
+                  selection?.itemId === item.id && selection.field === 'details';
+                const isImageSelected =
+                  selection?.itemId === item.id && selection.field === 'image';
+                const isPriceSelected =
+                  selection?.itemId === item.id && selection.field === 'price';
 
                 return (
                   <article
                     key={item.id}
-                    className="food-card"
+                    ref={(el) => {
+                      elementRefs.current[item.id] = el;
+                    }}
+                    className={`food-card ${
+                      isCardSelected ? 'is-layer-selected' : ''
+                    }`}
                     onClick={() => onEditItem(item)}
                   >
-                    <div className="food-card__media">
+                    <div
+                      ref={(el) => {
+                        elementRefs.current[`${item.id}:image`] = el;
+                      }}
+                      className={`food-card__media ${
+                        isImageSelected ? 'is-field-selected' : ''
+                      }`}
+                    >
                       {item.imageUrl ? (
                         <img
                           src={item.imageUrl}
-                          alt={itemName.value}
+                          alt={item.name}
                           className="food-card__img"
                         />
                       ) : (
@@ -120,16 +129,39 @@ export const MenuCanvas: React.FC<MenuCanvasProps> = ({
 
                     <div className="food-card__body">
                       <div className="food-card__top">
-                        <h2 className="food-card__name">{itemName.value}</h2>
-                        <span className="food-card__price">
+                        <h2
+                          ref={(el) => {
+                            elementRefs.current[`${item.id}:name`] = el;
+                          }}
+                          className={`food-card__name ${
+                            isNameSelected ? 'is-field-selected' : ''
+                          }`}
+                        >
+                          {item.name}
+                        </h2>
+                        <span
+                          ref={(el) => {
+                            elementRefs.current[`${item.id}:price`] = el;
+                          }}
+                          className={`food-card__price ${
+                            isPriceSelected ? 'is-field-selected' : ''
+                          }`}
+                        >
                           {currency}
                           {item.price}
                         </span>
                       </div>
 
-                      {itemDetails.value && (
-                        <p className="food-card__details">{itemDetails.value}</p>
-                      )}
+                      <p
+                        ref={(el) => {
+                          elementRefs.current[`${item.id}:details`] = el;
+                        }}
+                        className={`food-card__details ${
+                          isDetailsSelected ? 'is-field-selected' : ''
+                        } ${!item.details ? 'is-empty-details' : ''}`}
+                      >
+                        {item.details || 'No details added'}
+                      </p>
                     </div>
 
                     <div
@@ -139,7 +171,7 @@ export const MenuCanvas: React.FC<MenuCanvasProps> = ({
                       <button
                         type="button"
                         className="food-action-btn"
-                        aria-label={`Edit ${itemName.value}`}
+                        aria-label={`Edit ${item.name}`}
                         onClick={() => onEditItem(item)}
                       >
                         <Pencil size={13} aria-hidden="true" />
@@ -147,7 +179,7 @@ export const MenuCanvas: React.FC<MenuCanvasProps> = ({
                       <button
                         type="button"
                         className="food-action-btn food-action-btn--danger"
-                        aria-label={`Delete ${itemName.value}`}
+                        aria-label={`Delete ${item.name}`}
                         onClick={() => onDeleteItem(item)}
                       >
                         <Trash2 size={13} aria-hidden="true" />

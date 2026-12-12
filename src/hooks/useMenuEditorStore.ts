@@ -5,15 +5,16 @@ import type {
   EditorState,
   Establishment,
   FoodItem,
-  LanguageCode,
+  FontStyleSpec,
   TemplateId,
   TypographyDesign,
   UserProfile,
 } from '../types/menu';
 import { INITIAL_EDITOR_STATE } from '../data/seedData';
+import { clampWeightToFont } from '../data/presets';
 import { createId } from '../utils/imageUtils';
 
-const STORAGE_KEY = 'qr_menu_editor_state_v2';
+const STORAGE_KEY = 'qr_menu_editor_state_v3';
 
 function loadInitialState(): EditorState {
   try {
@@ -88,36 +89,13 @@ export function useMenuEditorStore() {
   );
 
   const updateItem = useCallback(
-    (itemId: string, patch: Partial<FoodItem>, langOverride?: LanguageCode) => {
-      updateActiveEstablishment((est) => {
-        const primaryLang = est.design.language.primaryLanguage;
-        const targetLang = langOverride ?? est.design.language.activeLanguage;
-
-        return {
-          ...est,
-          items: est.items.map((item) => {
-            if (item.id !== itemId) return item;
-            if (targetLang !== primaryLang) {
-              const nextTranslation = { ...(item.translations?.[targetLang] ?? {}) };
-              const sharedPatch: Partial<FoodItem> = {};
-              if (patch.name !== undefined) nextTranslation.name = patch.name;
-              if (patch.details !== undefined) nextTranslation.details = patch.details;
-              if (patch.price !== undefined) sharedPatch.price = patch.price;
-              if (patch.imageUrl !== undefined) sharedPatch.imageUrl = patch.imageUrl;
-
-              return {
-                ...item,
-                ...sharedPatch,
-                translations: {
-                  ...(item.translations ?? {}),
-                  [targetLang]: nextTranslation,
-                },
-              };
-            }
-            return { ...item, ...patch };
-          }),
-        };
-      });
+    (itemId: string, patch: Partial<FoodItem>) => {
+      updateActiveEstablishment((est) => ({
+        ...est,
+        items: est.items.map((item) =>
+          item.id === itemId ? { ...item, ...patch } : item
+        ),
+      }));
     },
     [updateActiveEstablishment]
   );
@@ -165,102 +143,30 @@ export function useMenuEditorStore() {
     [updateActiveEstablishment]
   );
 
-  const updateTypography = useCallback(
-    (patch: Partial<TypographyDesign>) => {
-      updateActiveEstablishment((est) => ({
-        ...est,
-        design: {
-          ...est.design,
-          typography: {
-            ...est.design.typography,
-            ...patch,
-          },
-        },
-      }));
-    },
-    [updateActiveEstablishment]
-  );
-
-  const setPrimaryLanguage = useCallback(
-    (lang: LanguageCode) => {
+  const updateFontGroup = useCallback(
+    (group: keyof TypographyDesign, patch: Partial<FontStyleSpec>) => {
       updateActiveEstablishment((est) => {
-        const configured = est.design.language.configuredLanguages.includes(lang)
-          ? est.design.language.configuredLanguages
-          : [lang, ...est.design.language.configuredLanguages];
+        const current = est.design.typography[group];
+        const nextFont = patch.fontFamily ?? current.fontFamily;
+        const requestedWeight = patch.fontWeight ?? current.fontWeight;
+        const safeWeight = clampWeightToFont(nextFont, requestedWeight);
+
         return {
           ...est,
           design: {
             ...est.design,
-            language: {
-              ...est.design.language,
-              primaryLanguage: lang,
-              configuredLanguages: configured,
+            typography: {
+              ...est.design.typography,
+              [group]: {
+                ...current,
+                ...patch,
+                fontFamily: nextFont,
+                fontWeight: safeWeight,
+              },
             },
           },
         };
       });
-    },
-    [updateActiveEstablishment]
-  );
-
-  const addLanguage = useCallback(
-    (lang: LanguageCode) => {
-      updateActiveEstablishment((est) => {
-        if (est.design.language.configuredLanguages.includes(lang)) return est;
-        return {
-          ...est,
-          design: {
-            ...est.design,
-            language: {
-              ...est.design.language,
-              configuredLanguages: [...est.design.language.configuredLanguages, lang],
-            },
-          },
-        };
-      });
-    },
-    [updateActiveEstablishment]
-  );
-
-  const removeLanguage = useCallback(
-    (lang: LanguageCode) => {
-      updateActiveEstablishment((est) => {
-        if (lang === est.design.language.primaryLanguage) return est;
-        const nextConfigured = est.design.language.configuredLanguages.filter(
-          (l) => l !== lang
-        );
-        const nextActive =
-          est.design.language.activeLanguage === lang
-            ? est.design.language.primaryLanguage
-            : est.design.language.activeLanguage;
-        return {
-          ...est,
-          design: {
-            ...est.design,
-            language: {
-              ...est.design.language,
-              configuredLanguages: nextConfigured,
-              activeLanguage: nextActive,
-            },
-          },
-        };
-      });
-    },
-    [updateActiveEstablishment]
-  );
-
-  const setActiveLanguage = useCallback(
-    (lang: LanguageCode) => {
-      updateActiveEstablishment((est) => ({
-        ...est,
-        design: {
-          ...est.design,
-          language: {
-            ...est.design.language,
-            activeLanguage: lang,
-          },
-        },
-      }));
     },
     [updateActiveEstablishment]
   );
@@ -301,11 +207,7 @@ export function useMenuEditorStore() {
     deleteItem,
     updateColors,
     applyColorPreset,
-    updateTypography,
-    setPrimaryLanguage,
-    addLanguage,
-    removeLanguage,
-    setActiveLanguage,
+    updateFontGroup,
     setTemplate,
     updateUserProfile,
     resetDemoData,

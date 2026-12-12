@@ -120,19 +120,21 @@ export const INITIAL_EDITOR_STATE: EditorState = {
           ...COLOR_PRESETS[0].colors,
         },
         typography: {
-          headingFont: "'Playfair Display', Georgia, serif",
-          bodyFont: "'Plus Jakarta Sans', system-ui, sans-serif",
-          categoryStyle: 'editorial-serif',
-          itemTitleSize: 'md',
-          itemTitleWeight: '600',
-          descriptionSize: 'sm',
-          descriptionWeight: '400',
-          baseScale: 1,
-        },
-        language: {
-          primaryLanguage: 'en',
-          configuredLanguages: ['en', 'it'],
-          activeLanguage: 'en',
+          primary: {
+            fontFamily: "'Playfair Display', Georgia, serif",
+            fontSize: 18,
+            fontWeight: 600,
+          },
+          secondary: {
+            fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+            fontSize: 14,
+            fontWeight: 400,
+          },
+          tertiary: {
+            fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+            fontSize: 16,
+            fontWeight: 700,
+          },
         },
       },
       items: [
@@ -143,13 +145,6 @@ export const INITIAL_EDITOR_STATE: EditorState = {
             'Charred sourdough rubbed with roasted garlic, sweet basil, and aged Modena balsamic.',
           price: '12.50',
           imageUrl: SEED_FOOD_IMAGES.bruschetta,
-          translations: {
-            it: {
-              name: 'Bruschetta al Pomodoro',
-              details:
-                'Pane tostato con aglio arrosto, basilico fresco e aceto balsamico di Modena.',
-            },
-          },
         },
         {
           id: 'item_burrata',
@@ -158,13 +153,6 @@ export const INITIAL_EDITOR_STATE: EditorState = {
             'Creamy artisanal burrata with wildflower honey, toasted pistachios, and sea salt focaccia.',
           price: '16.00',
           imageUrl: SEED_FOOD_IMAGES.burrata,
-          translations: {
-            it: {
-              name: 'Burrata Pugliese e Fichi',
-              details:
-                'Burrata artigianale con miele millefiori, pistacchi tostati e focaccia.',
-            },
-          },
         },
         {
           id: 'item_truffle',
@@ -173,13 +161,6 @@ export const INITIAL_EDITOR_STATE: EditorState = {
             'Fresh egg ribbons tossed with cultured butter, Parmigiano-Reggiano 24m, and shaved Umbrian truffle.',
           price: '26.00',
           imageUrl: SEED_FOOD_IMAGES.truffleTagliatelle,
-          translations: {
-            it: {
-              name: 'Tagliatelle al Tartufo Nero',
-              details:
-                'Tagliatelle fresche con burro di malga, Parmigiano 24 mesi e tartufo umbro.',
-            },
-          },
         },
         {
           id: 'item_margherita',
@@ -218,19 +199,21 @@ export const INITIAL_EDITOR_STATE: EditorState = {
           ...COLOR_PRESETS[1].colors,
         },
         typography: {
-          headingFont: "'Space Grotesk', system-ui, sans-serif",
-          bodyFont: "'DM Sans', system-ui, sans-serif",
-          categoryStyle: 'uppercase-tracked',
-          itemTitleSize: 'md',
-          itemTitleWeight: '700',
-          descriptionSize: 'sm',
-          descriptionWeight: '400',
-          baseScale: 1,
-        },
-        language: {
-          primaryLanguage: 'en',
-          configuredLanguages: ['en', 'ja'],
-          activeLanguage: 'en',
+          primary: {
+            fontFamily: "'Space Grotesk', system-ui, sans-serif",
+            fontSize: 18,
+            fontWeight: 700,
+          },
+          secondary: {
+            fontFamily: "'DM Sans', system-ui, sans-serif",
+            fontSize: 14,
+            fontWeight: 400,
+          },
+          tertiary: {
+            fontFamily: "'Space Grotesk', system-ui, sans-serif",
+            fontSize: 15,
+            fontWeight: 700,
+          },
         },
       },
       items: [
@@ -240,12 +223,6 @@ export const INITIAL_EDITOR_STATE: EditorState = {
           details: 'Six pan-seared dumplings with yuzu-soy dipping tare and chili oil.',
           price: '11.00',
           imageUrl: SEED_FOOD_IMAGES.gyoza,
-          translations: {
-            ja: {
-              name: '特製焼き餃子',
-              details: '柚子醤油ダレと自家製ラー油で味わうパリパリ焼き餃子6個。',
-            },
-          },
         },
         {
           id: 'item_tonkotsu',
@@ -254,12 +231,6 @@ export const INITIAL_EDITOR_STATE: EditorState = {
             'Pork bone broth, torched chashu belly, marinated soft egg, wood ear mushrooms, and mayu oil.',
           price: '21.00',
           imageUrl: SEED_FOOD_IMAGES.tonkotsu,
-          translations: {
-            ja: {
-              name: '黒マー油豚骨ラーメン',
-              details: '18時間煮込んだ濃厚豚骨スープに炙りチャーシューと味玉を添えて。',
-            },
-          },
         },
       ],
     },

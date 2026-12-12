@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, Info, X } from 'lucide-react';
-import type { FoodItem } from './types/menu';
+import { AlertCircle, Info, Layers, Pencil, X } from 'lucide-react';
+import type { CanvasSelection, FoodFieldKey, FoodItem } from './types/menu';
 import { useMenuEditorStore } from './hooks/useMenuEditorStore';
 import { TopNav } from './components/TopNav';
+import { LayersPanel } from './components/LayersPanel';
 import { MenuCanvas } from './components/MenuCanvas';
 import { DesignPanel } from './components/DesignPanel';
 import { FoodItemModal } from './components/editors/FoodItemModal';
@@ -22,23 +23,25 @@ export const App: React.FC = () => {
     deleteItem,
     updateColors,
     applyColorPreset,
-    updateTypography,
-    setPrimaryLanguage,
-    addLanguage,
-    removeLanguage,
-    setActiveLanguage,
+    updateFontGroup,
     setTemplate,
     updateUserProfile,
     resetDemoData,
   } = useMenuEditorStore();
 
-  const [isDesignPanelOpen, setIsDesignPanelOpen] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    return window.innerWidth >= 768;
+  const [isMobileOrTablet, setIsMobileOrTablet] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.innerWidth < 1024;
   });
 
+  const [isLayersOpen, setIsLayersOpen] = useState<boolean>(false);
+  const [isDesignOpen, setIsDesignOpen] = useState<boolean>(false);
+  const [selection, setSelection] = useState<CanvasSelection | null>(null);
+
   const [itemModalState, setItemModalState] = useState<
-    { mode: 'create' } | { mode: 'edit'; item: FoodItem } | null
+    | { mode: 'create' }
+    | { mode: 'edit'; item: FoodItem; focusField?: FoodFieldKey }
+    | null
   >(null);
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -49,12 +52,29 @@ export const App: React.FC = () => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const syncBreakpoint = (matches: boolean) => {
+      setIsMobileOrTablet(matches);
+      if (!matches) {
+        setIsLayersOpen(false);
+        setIsDesignOpen(false);
+      }
+    };
+    syncBreakpoint(mq.matches);
+    const handler = (e: MediaQueryListEvent) => syncBreakpoint(e.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
+
+  useEffect(() => {
+    setSelection(null);
+  }, [activeEstablishment.id]);
+
+  useEffect(() => {
     if (!toastMessage) return;
     const timer = window.setTimeout(() => setToastMessage(null), 4000);
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
-
-  const { language } = activeEstablishment.design;
 
   return (
     <div className="studio-shell">
@@ -74,53 +94,115 @@ export const App: React.FC = () => {
             'Session controls are handled by your workspace authentication.'
           )
         }
-        onToggleDesignPanel={() => setIsDesignPanelOpen((v) => !v)}
-        isDesignPanelOpen={isDesignPanelOpen}
       />
 
       <div className="studio-workspace">
+        <LayersPanel
+          items={activeEstablishment.items}
+          selection={selection}
+          isOpen={!isMobileOrTablet || isLayersOpen}
+          showMobileClose={isMobileOrTablet}
+          onCloseMobile={() => setIsLayersOpen(false)}
+          onSelectLayer={(sel) => {
+            setSelection(sel);
+            if (isMobileOrTablet) {
+              setIsLayersOpen(false);
+            }
+          }}
+          onEditItem={(item, focusField) => {
+            setItemModalState({ mode: 'edit', item, focusField });
+            if (isMobileOrTablet) {
+              setIsLayersOpen(false);
+            }
+          }}
+          onAddItem={() => {
+            setItemModalState({ mode: 'create' });
+            if (isMobileOrTablet) {
+              setIsLayersOpen(false);
+            }
+          }}
+        />
+
         <main className="studio-main" aria-label="Menu Editor Workspace">
           <MenuCanvas
             establishment={activeEstablishment}
+            selection={selection}
             onAddItem={() => setItemModalState({ mode: 'create' })}
-            onEditItem={(item) => setItemModalState({ mode: 'edit', item })}
+            onEditItem={(item, focusField) =>
+              setItemModalState({ mode: 'edit', item, focusField })
+            }
             onDeleteItem={(item) =>
               setConfirmState({
                 title: 'Delete Food Item',
                 message: `Remove "${item.name}" from the menu?`,
-                onConfirm: () => deleteItem(item.id),
+                onConfirm: () => {
+                  deleteItem(item.id);
+                  setSelection((prev) =>
+                    prev?.itemId === item.id ? null : prev
+                  );
+                },
               })
             }
-            onSwitchToPrimaryLanguage={() =>
-              setActiveLanguage(language.primaryLanguage)
-            }
+            onClearSelection={() => setSelection(null)}
           />
         </main>
 
         <DesignPanel
           design={activeEstablishment.design}
           selectedTemplate={activeEstablishment.templateId}
-          items={activeEstablishment.items}
-          isOpen={isDesignPanelOpen}
-          onCloseMobile={() => setIsDesignPanelOpen(false)}
+          isOpen={!isMobileOrTablet || isDesignOpen}
+          showMobileClose={isMobileOrTablet}
+          onCloseMobile={() => setIsDesignOpen(false)}
           onUpdateColors={updateColors}
           onApplyColorPreset={applyColorPreset}
-          onUpdateTypography={updateTypography}
-          onSetPrimaryLanguage={setPrimaryLanguage}
-          onAddLanguage={addLanguage}
-          onRemoveLanguage={removeLanguage}
-          onSetActiveLanguage={setActiveLanguage}
+          onUpdateFontGroup={updateFontGroup}
           onSelectTemplate={setTemplate}
         />
       </div>
+
+      {/* Mobile / Tablet Independent Floating Triggers */}
+      {isMobileOrTablet && (
+        <div className="mobile-fab-bar" aria-label="Editor Panels">
+          <button
+            type="button"
+            className={`mobile-fab mobile-fab--layers ${
+              isLayersOpen ? 'is-active' : ''
+            }`}
+            aria-label="Open Layers panel"
+            aria-expanded={isLayersOpen}
+            onClick={() => {
+              setIsLayersOpen((v) => !v);
+              setIsDesignOpen(false);
+            }}
+          >
+            <Layers size={20} aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            className={`mobile-fab mobile-fab--design ${
+              isDesignOpen ? 'is-active' : ''
+            }`}
+            aria-label="Open Design panel"
+            aria-expanded={isDesignOpen}
+            onClick={() => {
+              setIsDesignOpen((v) => !v);
+              setIsLayersOpen(false);
+            }}
+          >
+            <Pencil size={20} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <FoodItemModal
         open={itemModalState !== null}
         onClose={() => setItemModalState(null)}
         item={itemModalState?.mode === 'edit' ? itemModalState.item : null}
+        focusField={
+          itemModalState?.mode === 'edit' ? itemModalState.focusField : 'name'
+        }
         currency={activeEstablishment.currency}
-        activeLanguage={language.activeLanguage}
-        primaryLanguage={language.primaryLanguage}
         onSave={(data) => {
           if (!itemModalState) return;
           if (itemModalState.mode === 'edit') {
@@ -146,6 +228,7 @@ export const App: React.FC = () => {
         onUpdateUser={updateUserProfile}
         onResetDemoData={() => {
           resetDemoData();
+          setSelection(null);
           setToastMessage('Sample menu items and themes restored.');
         }}
       />

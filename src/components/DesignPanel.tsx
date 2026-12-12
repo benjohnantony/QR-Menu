@@ -1,20 +1,9 @@
-import React, { useState } from 'react';
-import {
-  Check,
-  ChevronRight,
-  Globe,
-  Info,
-  Palette,
-  Plus,
-  Trash2,
-  Type,
-  X,
-} from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { ChevronDown, ChevronRight, Palette, Type, X } from 'lucide-react';
 import type {
   ColorDesign,
   ColorPreset,
-  FoodItem,
-  LanguageCode,
+  FontStyleSpec,
   MenuDesign,
   TemplateId,
   TypographyDesign,
@@ -22,24 +11,24 @@ import type {
 import {
   COLOR_PRESETS,
   FONT_OPTIONS,
-  LANGUAGES,
+  FONT_SIZE_PRESETS,
   TEMPLATES,
+  WEIGHT_LABELS,
+  getSupportedWeightsForFont,
 } from '../data/presets';
-import { countMissingTranslations, getLanguageMeta } from '../utils/localization';
 
 interface DesignPanelProps {
   design: MenuDesign;
   selectedTemplate: TemplateId;
-  items: FoodItem[];
   isOpen: boolean;
+  showMobileClose: boolean;
   onCloseMobile: () => void;
   onUpdateColors: (patch: Partial<ColorDesign>) => void;
   onApplyColorPreset: (preset: ColorPreset) => void;
-  onUpdateTypography: (patch: Partial<TypographyDesign>) => void;
-  onSetPrimaryLanguage: (lang: LanguageCode) => void;
-  onAddLanguage: (lang: LanguageCode) => void;
-  onRemoveLanguage: (lang: LanguageCode) => void;
-  onSetActiveLanguage: (lang: LanguageCode) => void;
+  onUpdateFontGroup: (
+    group: keyof TypographyDesign,
+    patch: Partial<FontStyleSpec>
+  ) => void;
   onSelectTemplate: (id: TemplateId) => void;
 }
 
@@ -47,9 +36,136 @@ const COLOR_FIELDS: { key: keyof Omit<ColorDesign, 'presetId'>; label: string }[
   { key: 'primary', label: 'Primary' },
   { key: 'secondary', label: 'Secondary' },
   { key: 'background', label: 'Background' },
-  { key: 'text', label: 'Text' },
-  { key: 'accent', label: 'Accent' },
+  { key: 'text1', label: 'Text 1' },
+  { key: 'text2', label: 'Text 2' },
 ];
+
+const FONT_GROUPS: {
+  key: keyof TypographyDesign;
+  label: string;
+  usage: string;
+}[] = [
+  { key: 'primary', label: 'Primary Font', usage: 'Food names & headings' },
+  { key: 'secondary', label: 'Secondary Font', usage: 'Food descriptions' },
+  { key: 'tertiary', label: 'Tertiary Font', usage: 'Food prices' },
+];
+
+const FontGroupControl: React.FC<{
+  label: string;
+  usage: string;
+  spec: FontStyleSpec;
+  onChange: (patch: Partial<FontStyleSpec>) => void;
+}> = ({ label, usage, spec, onChange }) => {
+  const familyId = useId();
+  const sizeInputId = useId();
+  const sizeSelectId = useId();
+  const weightId = useId();
+
+  const supportedWeights = getSupportedWeightsForFont(spec.fontFamily);
+  const presetMatch = FONT_SIZE_PRESETS.includes(spec.fontSize)
+    ? String(spec.fontSize)
+    : '';
+
+  return (
+    <div className="font-group-card">
+      <div className="font-group-card__head">
+        <span className="font-group-card__title">{label}</span>
+        <span className="font-group-card__usage">{usage}</span>
+      </div>
+
+      <div className="control-block">
+        <label htmlFor={familyId} className="control-label">
+          Font Family
+        </label>
+        <select
+          id={familyId}
+          className="panel-select"
+          value={spec.fontFamily}
+          onChange={(e) => onChange({ fontFamily: e.target.value })}
+        >
+          {FONT_OPTIONS.map((f) => (
+            <option key={f.label} value={f.value}>
+              {f.label} ({f.category})
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="control-row-2">
+        <div className="control-block">
+          <label htmlFor={sizeInputId} className="control-label">
+            Font Size
+          </label>
+          <div className="px-combo">
+            <input
+              id={sizeInputId}
+              type="number"
+              min={1}
+              max={120}
+              className="px-combo__input"
+              value={spec.fontSize}
+              onChange={(e) => {
+                const parsed = parseInt(e.target.value, 10);
+                if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= 120) {
+                  onChange({ fontSize: parsed });
+                }
+              }}
+            />
+            <span className="px-combo__unit">px</span>
+            <div className="px-combo__select-wrap">
+              <ChevronDown
+                size={12}
+                className="px-combo__chevron"
+                aria-hidden="true"
+              />
+              <select
+                id={sizeSelectId}
+                aria-label={`${label} preset size`}
+                className="px-combo__select"
+                value={presetMatch}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  if (!Number.isNaN(val)) {
+                    onChange({ fontSize: val });
+                  }
+                }}
+              >
+                <option value="" disabled>
+                  px
+                </option>
+                {FONT_SIZE_PRESETS.map((sz) => (
+                  <option key={sz} value={String(sz)}>
+                    {sz}px
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div className="control-block">
+          <label htmlFor={weightId} className="control-label">
+            Font Weight
+          </label>
+          <select
+            id={weightId}
+            className="panel-select"
+            value={spec.fontWeight}
+            onChange={(e) =>
+              onChange({ fontWeight: parseInt(e.target.value, 10) })
+            }
+          >
+            {supportedWeights.map((w) => (
+              <option key={w} value={w}>
+                {WEIGHT_LABELS[w] ?? String(w)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const TemplateMiniPreview: React.FC<{
   templateId: TemplateId;
@@ -60,7 +176,7 @@ const TemplateMiniPreview: React.FC<{
       className={`tpl-thumb tpl-thumb--${templateId}`}
       style={{
         backgroundColor: colors.background,
-        color: colors.text,
+        color: colors.text1,
         borderColor: colors.secondary,
       }}
       aria-hidden="true"
@@ -70,16 +186,16 @@ const TemplateMiniPreview: React.FC<{
           <div className="tpl-thumb__row">
             <span
               className="tpl-thumb__img"
-              style={{ backgroundColor: colors.accent }}
+              style={{ backgroundColor: colors.primary }}
             />
             <div className="tpl-thumb__stack">
               <span
                 className="tpl-thumb__bar"
-                style={{ backgroundColor: colors.primary }}
+                style={{ backgroundColor: colors.text1 }}
               />
               <span
                 className="tpl-thumb__bar tpl-thumb__bar--short"
-                style={{ backgroundColor: colors.text }}
+                style={{ backgroundColor: colors.text2 }}
               />
             </div>
             <span
@@ -95,16 +211,16 @@ const TemplateMiniPreview: React.FC<{
             <div className="tpl-thumb__stack">
               <span
                 className="tpl-thumb__bar"
-                style={{ backgroundColor: colors.primary }}
+                style={{ backgroundColor: colors.text1 }}
               />
               <span
                 className="tpl-thumb__bar tpl-thumb__bar--short"
-                style={{ backgroundColor: colors.text }}
+                style={{ backgroundColor: colors.text2 }}
               />
             </div>
             <span
               className="tpl-thumb__price"
-              style={{ backgroundColor: colors.accent }}
+              style={{ backgroundColor: colors.primary }}
             />
           </div>
         </div>
@@ -116,46 +232,22 @@ const TemplateMiniPreview: React.FC<{
 export const DesignPanel: React.FC<DesignPanelProps> = ({
   design,
   selectedTemplate,
-  items,
   isOpen,
+  showMobileClose,
   onCloseMobile,
   onUpdateColors,
   onApplyColorPreset,
-  onUpdateTypography,
-  onSetPrimaryLanguage,
-  onAddLanguage,
-  onRemoveLanguage,
-  onSetActiveLanguage,
+  onUpdateFontGroup,
   onSelectTemplate,
 }) => {
   const [activeTab, setActiveTab] = useState<'customize' | 'templates'>('customize');
-  const { colors, typography, language } = design;
-  const availableToAdd = LANGUAGES.filter(
-    (l) => !language.configuredLanguages.includes(l.code)
-  );
-  const [selectedNewLang, setSelectedNewLang] = useState<LanguageCode>(
-    availableToAdd[0]?.code ?? 'es'
-  );
-
-  const handleAddLanguage = () => {
-    const target = availableToAdd.some((l) => l.code === selectedNewLang)
-      ? selectedNewLang
-      : availableToAdd[0]?.code;
-    if (!target) return;
-    onAddLanguage(target);
-    const remaining = LANGUAGES.filter(
-      (l) => !language.configuredLanguages.includes(l.code) && l.code !== target
-    );
-    if (remaining[0]) {
-      setSelectedNewLang(remaining[0].code);
-    }
-  };
+  const { colors, typography } = design;
 
   return (
     <>
       {isOpen && (
         <div
-          className="design-backdrop"
+          className="panel-backdrop panel-backdrop--design"
           aria-hidden="true"
           onClick={onCloseMobile}
         />
@@ -172,7 +264,9 @@ export const DesignPanel: React.FC<DesignPanelProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'customize'}
-                className={`panel-mode-tab ${activeTab === 'customize' ? 'is-active' : ''}`}
+                className={`panel-mode-tab ${
+                  activeTab === 'customize' ? 'is-active' : ''
+                }`}
                 onClick={() => setActiveTab('customize')}
               >
                 Customize
@@ -181,27 +275,31 @@ export const DesignPanel: React.FC<DesignPanelProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'templates'}
-                className={`panel-mode-tab ${activeTab === 'templates' ? 'is-active' : ''}`}
+                className={`panel-mode-tab ${
+                  activeTab === 'templates' ? 'is-active' : ''
+                }`}
                 onClick={() => setActiveTab('templates')}
               >
                 Templates
               </button>
             </div>
           </div>
-          <button
-            type="button"
-            className="icon-btn design-panel__close"
-            aria-label="Close Design panel"
-            onClick={onCloseMobile}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
+          {showMobileClose && (
+            <button
+              type="button"
+              className="icon-btn panel-mobile-close"
+              aria-label="Close Design panel"
+              onClick={onCloseMobile}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         <div className="design-panel__scroll">
           {activeTab === 'customize' ? (
             <>
-              {/* 1. Colors */}
+              {/* A. Colors */}
               <details className="design-accordion" open>
                 <summary className="design-accordion__summary">
                   <ChevronRight
@@ -243,7 +341,7 @@ export const DesignPanel: React.FC<DesignPanelProps> = ({
                                 style={{ backgroundColor: preset.colors.primary }}
                               />
                               <span
-                                style={{ backgroundColor: preset.colors.accent }}
+                                style={{ backgroundColor: preset.colors.secondary }}
                               />
                             </span>
                             <span className="color-preset-btn__name">
@@ -256,7 +354,7 @@ export const DesignPanel: React.FC<DesignPanelProps> = ({
                   </div>
 
                   <div className="control-block">
-                    <div className="control-label">Custom Palette</div>
+                    <div className="control-label">Custom Colors</div>
                     <div className="color-inputs-list">
                       {COLOR_FIELDS.map(({ key, label }) => {
                         const inputId = `color-input-${key}`;
@@ -298,8 +396,8 @@ export const DesignPanel: React.FC<DesignPanelProps> = ({
                 </div>
               </details>
 
-              {/* 2. Typography */}
-              <details className="design-accordion">
+              {/* B. Typography */}
+              <details className="design-accordion" open>
                 <summary className="design-accordion__summary">
                   <ChevronRight
                     size={14}
@@ -314,303 +412,15 @@ export const DesignPanel: React.FC<DesignPanelProps> = ({
                   <span>Typography</span>
                 </summary>
                 <div className="design-accordion__content">
-                  <div className="control-block">
-                    <label htmlFor="heading-font-select" className="control-label">
-                      Heading Font
-                    </label>
-                    <select
-                      id="heading-font-select"
-                      className="panel-select"
-                      value={typography.headingFont}
-                      onChange={(e) =>
-                        onUpdateTypography({ headingFont: e.target.value })
-                      }
-                    >
-                      {FONT_OPTIONS.map((f) => (
-                        <option key={f.label} value={f.value}>
-                          {f.label} ({f.category})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="control-block">
-                    <label htmlFor="body-font-select" className="control-label">
-                      Body Font
-                    </label>
-                    <select
-                      id="body-font-select"
-                      className="panel-select"
-                      value={typography.bodyFont}
-                      onChange={(e) =>
-                        onUpdateTypography({ bodyFont: e.target.value })
-                      }
-                    >
-                      {FONT_OPTIONS.map((f) => (
-                        <option key={f.label} value={f.value}>
-                          {f.label} ({f.category})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="control-row-2">
-                    <div className="control-block">
-                      <label htmlFor="item-size-select" className="control-label">
-                        Name Size
-                      </label>
-                      <select
-                        id="item-size-select"
-                        className="panel-select"
-                        value={typography.itemTitleSize}
-                        onChange={(e) =>
-                          onUpdateTypography({
-                            itemTitleSize: e.target
-                              .value as TypographyDesign['itemTitleSize'],
-                          })
-                        }
-                      >
-                        <option value="sm">Compact</option>
-                        <option value="md">Medium</option>
-                        <option value="lg">Large</option>
-                      </select>
-                    </div>
-
-                    <div className="control-block">
-                      <label htmlFor="item-weight-select" className="control-label">
-                        Name Weight
-                      </label>
-                      <select
-                        id="item-weight-select"
-                        className="panel-select"
-                        value={typography.itemTitleWeight}
-                        onChange={(e) =>
-                          onUpdateTypography({
-                            itemTitleWeight: e.target
-                              .value as TypographyDesign['itemTitleWeight'],
-                          })
-                        }
-                      >
-                        <option value="500">Medium (500)</option>
-                        <option value="600">Semibold (600)</option>
-                        <option value="700">Bold (700)</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="control-row-2">
-                    <div className="control-block">
-                      <label htmlFor="desc-size-select" className="control-label">
-                        Details Size
-                      </label>
-                      <select
-                        id="desc-size-select"
-                        className="panel-select"
-                        value={typography.descriptionSize}
-                        onChange={(e) =>
-                          onUpdateTypography({
-                            descriptionSize: e.target
-                              .value as TypographyDesign['descriptionSize'],
-                          })
-                        }
-                      >
-                        <option value="xs">Small</option>
-                        <option value="sm">Regular</option>
-                        <option value="md">Relaxed</option>
-                      </select>
-                    </div>
-
-                    <div className="control-block">
-                      <label htmlFor="desc-weight-select" className="control-label">
-                        Details Weight
-                      </label>
-                      <select
-                        id="desc-weight-select"
-                        className="panel-select"
-                        value={typography.descriptionWeight}
-                        onChange={(e) =>
-                          onUpdateTypography({
-                            descriptionWeight: e.target
-                              .value as TypographyDesign['descriptionWeight'],
-                          })
-                        }
-                      >
-                        <option value="400">Regular (400)</option>
-                        <option value="500">Medium (500)</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="control-block">
-                    <div className="control-label-row">
-                      <label htmlFor="base-scale-range" className="control-label">
-                        Text Scale
-                      </label>
-                      <span className="control-value-badge">
-                        {Math.round(typography.baseScale * 100)}%
-                      </span>
-                    </div>
-                    <input
-                      id="base-scale-range"
-                      type="range"
-                      min={0.88}
-                      max={1.12}
-                      step={0.02}
-                      className="panel-range"
-                      value={typography.baseScale}
-                      onChange={(e) =>
-                        onUpdateTypography({
-                          baseScale: parseFloat(e.target.value),
-                        })
-                      }
+                  {FONT_GROUPS.map((group) => (
+                    <FontGroupControl
+                      key={group.key}
+                      label={group.label}
+                      usage={group.usage}
+                      spec={typography[group.key]}
+                      onChange={(patch) => onUpdateFontGroup(group.key, patch)}
                     />
-                  </div>
-                </div>
-              </details>
-
-              {/* 3. Language */}
-              <details className="design-accordion">
-                <summary className="design-accordion__summary">
-                  <ChevronRight
-                    size={14}
-                    className="design-accordion__chevron"
-                    aria-hidden="true"
-                  />
-                  <Globe
-                    size={14}
-                    className="design-accordion__icon"
-                    aria-hidden="true"
-                  />
-                  <span>Language</span>
-                </summary>
-                <div className="design-accordion__content">
-                  <div className="control-block">
-                    <label htmlFor="primary-lang-select" className="control-label">
-                      Primary Language
-                    </label>
-                    <select
-                      id="primary-lang-select"
-                      className="panel-select"
-                      value={language.primaryLanguage}
-                      onChange={(e) =>
-                        onSetPrimaryLanguage(e.target.value as LanguageCode)
-                      }
-                    >
-                      {LANGUAGES.map((l) => (
-                        <option key={l.code} value={l.code}>
-                          {l.label} ({l.nativeLabel})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="control-block">
-                    <div className="control-label">Menu Languages</div>
-                    <div className="lang-list">
-                      {language.configuredLanguages.map((code) => {
-                        const meta = getLanguageMeta(code);
-                        const isPrimary = code === language.primaryLanguage;
-                        const isActive = code === language.activeLanguage;
-                        const missing = countMissingTranslations(
-                          items,
-                          code,
-                          language.primaryLanguage
-                        );
-                        return (
-                          <div
-                            key={code}
-                            className={`lang-row ${isActive ? 'is-active' : ''}`}
-                          >
-                            <button
-                              type="button"
-                              className="lang-row__select"
-                              aria-pressed={isActive}
-                              onClick={() => onSetActiveLanguage(code)}
-                            >
-                              <span className="lang-row__name">
-                                {meta.label}
-                                {isPrimary && (
-                                  <span className="lang-badge lang-badge--primary">
-                                    Primary
-                                  </span>
-                                )}
-                              </span>
-                              <span className="lang-row__meta">
-                                {isPrimary
-                                  ? 'Base menu content'
-                                  : missing === 0
-                                  ? 'All items translated'
-                                  : `${missing} untranslated`}
-                              </span>
-                            </button>
-                            <div className="lang-row__actions">
-                              {isActive && (
-                                <Check
-                                  size={14}
-                                  className="lang-row__check"
-                                  aria-hidden="true"
-                                />
-                              )}
-                              {!isPrimary && (
-                                <button
-                                  type="button"
-                                  className="icon-btn icon-btn--xs"
-                                  aria-label={`Remove ${meta.label}`}
-                                  onClick={() => onRemoveLanguage(code)}
-                                >
-                                  <Trash2 size={13} aria-hidden="true" />
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {availableToAdd.length > 0 && (
-                    <div className="control-block">
-                      <label htmlFor="add-lang-select" className="control-label">
-                        Add Language
-                      </label>
-                      <div className="add-lang-row">
-                        <select
-                          id="add-lang-select"
-                          className="panel-select"
-                          value={selectedNewLang}
-                          onChange={(e) =>
-                            setSelectedNewLang(e.target.value as LanguageCode)
-                          }
-                        >
-                          {availableToAdd.map((l) => (
-                            <option key={l.code} value={l.code}>
-                              {l.label} ({l.nativeLabel})
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          className="btn-secondary btn-sm"
-                          onClick={handleAddLanguage}
-                        >
-                          <Plus size={14} aria-hidden="true" />
-                          <span>Add</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {language.activeLanguage !== language.primaryLanguage && (
-                    <div className="lang-hint-box">
-                      <Info size={14} aria-hidden="true" />
-                      <p>
-                        Editing in{' '}
-                        <strong>{getLanguageMeta(language.activeLanguage).label}</strong>.
-                        Updates saved here won&apos;t overwrite your{' '}
-                        {getLanguageMeta(language.primaryLanguage).label} food items.
-                      </p>
-                    </div>
-                  )}
+                  ))}
                 </div>
               </details>
             </>
